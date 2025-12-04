@@ -1,0 +1,302 @@
+@model CreateApprovisionnementsViewModel
+
+@{
+    ViewData["Title"] = "Nouvel approvisionnement";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0 display-6">Nouvel approvisionnement</h1>
+        <a href="@Url.Action("Index")" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-arrow-left"></i> Retour à la liste
+        </a>
+    </div>
+
+    <form method="post" asp-action="Create">
+        <div class="row">
+            <!-- Colonne gauche - Informations générales -->
+            <div class="col-lg-6">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Informations générales</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Date d'approvisionnement -->
+                        <div class="mb-3">
+                            <label class="form-label" for="DateApprovisionnement">Date d'approvisionnement</label>
+                            <input type="date" class="form-control" id="DateApprovisionnement" 
+                                   asp-for="DateApprovisionnement" value="@DateTime.Now.ToString("yyyy-MM-dd")">
+                        </div>
+
+                        <!-- Fournisseur -->
+                        <div class="mb-3">
+                            <label class="form-label" for="FournisseurId">Fournisseur</label>
+                            <select class="form-select" id="FournisseurId" asp-for="FournisseurId">
+                                <option value="">Sélectionner un fournisseur</option>
+                                @foreach (var fournisseur in Model.Fournisseurs)
+                                {
+                                    <option value="@fournisseur.Id">@fournisseur.Nom</option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Référence -->
+                        <div class="mb-3">
+                            <label class="form-label" for="Reference">Référence</label>
+                            <input type="text" class="form-control" id="Reference" 
+                                   asp-for="Reference" placeholder="Référence de l'approvisionnement">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Observations -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Observations</h5>
+                    </div>
+                    <div class="card-body">
+                        <textarea class="form-control" id="Observations" asp-for="Observations" 
+                                  rows="5" placeholder="Observations ou commentaires sur cet approvisionnement"></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="ajouterArticle()">
+                        <i class="bi bi-plus"></i> Ajouter un autre article
+                    </button>
+                </div>
+            </div>
+
+            <!-- Colonne droite - Détails de l'approvisionnement -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Détails de l'approvisionnement</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Article -->
+                        <div class="mb-3">
+                            <label class="form-label" for="articleSelect">Article</label>
+                            <select class="form-select" id="articleSelect">
+                                <option value="">Sélectionner un article</option>
+                                @foreach (var article in Model.Articles)
+                                {
+                                    <option value="@article.Id" data-prix="@article.PrixUnitaire">@article.Nom</option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Quantité et Prix unitaire -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="form-label" for="quantite">Quantité</label>
+                                <input type="number" class="form-control" id="quantite" placeholder="0" min="0">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="prixUnitaire">Prix unitaire (FCFA)</label>
+                                <input type="number" class="form-control" id="prixUnitaire" placeholder="0" min="0" step="100">
+                            </div>
+                        </div>
+
+                        <!-- Montant total -->
+                        <div class="mb-3 mt-3">
+                            <label class="form-label" for="montantTotal">Montant total (FCFA)</label>
+                            <input type="text" class="form-control" id="montantTotal" readonly>
+                        </div>
+
+                        <!-- small helper text area or summary could go here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Articles ajoutés -->
+        <div id="hiddenInputs"></div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">Articles ajoutés</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Article</th>
+                                <th>Quantité</th>
+                                <th>Prix unitaire</th>
+                                <th>Montant</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="articlesTableBody">
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    Aucun article ajouté
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td></td>
+                                <td></td>
+                                <td class="text-end"><strong>Total:</strong></td>
+                                <td id="totalFooter" class="text-start"><strong>0 FCFA</strong></td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <div class="text-end mt-3">
+                    <strong>Total: <span id="totalGeneral">0 FCFA</span></strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Boutons d'action -->
+        <div class="mt-4 mb-4">
+            <button type="button" class="btn btn-outline-secondary">Annuler</button>
+            <button type="submit" class="btn btn-primary">Enregistrer l'approvisionnement</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    let articles = [];
+
+    function ajouterArticle() {
+        const articleSelect = document.getElementById('articleSelect');
+        const quantite = document.getElementById('quantite');
+        const prixUnitaire = document.getElementById('prixUnitaire');
+
+        if (!articleSelect.value || !quantite.value || !prixUnitaire.value) {
+            alert('Veuillez remplir tous les champs');
+            return;
+        }
+
+        const selectedOption = articleSelect.options[articleSelect.selectedIndex];
+        const article = {
+            id: articleSelect.value,
+            nom: selectedOption.text,
+            quantite: parseInt(quantite.value),
+            prixUnitaire: parseFloat(prixUnitaire.value)
+        };
+
+        articles.push(article);
+        mettreAJourTableau();
+
+        // Réinitialiser les champs
+        articleSelect.value = '';
+        quantite.value = '';
+        prixUnitaire.value = '';
+        document.getElementById('montantTotal').value = '';
+    }
+
+    function mettreAJourTableau() {
+        const tbody = document.getElementById('articlesTableBody');
+        let totalGeneral = 0;
+
+        const hiddenContainer = document.getElementById('hiddenInputs');
+        hiddenContainer.innerHTML = '';
+
+        if (articles.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">
+                        Aucun article ajouté
+                    </td>
+                </tr>
+            `;
+            document.getElementById('totalGeneral').textContent = '0 FCFA';
+                document.getElementById('totalFooter').textContent = '0 FCFA';
+            return;
+        }
+
+        tbody.innerHTML = articles.map((article, index) => {
+            const montant = article.quantite * article.prixUnitaire;
+            totalGeneral += montant;
+
+            return `
+                <tr>
+                    <td>${article.nom}</td>
+                    <td>${article.quantite}</td>
+                    <td>${article.prixUnitaire.toLocaleString('fr-FR')} FCFA</td>
+                    <td>${montant.toLocaleString('fr-FR')} FCFA</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="supprimerArticle(${index})">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        // Rebuild hidden inputs for model binding
+        articles.forEach((article, i) => {
+            hiddenContainer.insertAdjacentHTML('beforeend', `
+                <input type="hidden" name="ArticlesLignes[${i}].ArticleId" value="${article.id}" />
+                <input type="hidden" name="ArticlesLignes[${i}].Quantite" value="${article.quantite}" />
+                <input type="hidden" name="ArticlesLignes[${i}].PrixUnitaire" value="${article.prixUnitaire}" />
+            `);
+        });
+
+            document.getElementById('totalGeneral').textContent = totalGeneral.toLocaleString('fr-FR') + ' FCFA';
+            if (document.getElementById('totalFooter')) {
+                document.getElementById('totalFooter').textContent = totalGeneral.toLocaleString('fr-FR') + ' FCFA';
+            }
+    }
+
+    function supprimerArticle(index) {
+        articles.splice(index, 1);
+        mettreAJourTableau();
+    }
+
+    // Calculer montant total lors de la saisie
+    document.getElementById('quantite').addEventListener('input', function() {
+        calculerMontant();
+    });
+
+    document.getElementById('prixUnitaire').addEventListener('input', function() {
+        calculerMontant();
+    });
+
+    function calculerMontant() {
+        const quantite = parseInt(document.getElementById('quantite').value) || 0;
+        const prix = parseFloat(document.getElementById('prixUnitaire').value) || 0;
+        const montant = quantite * prix;
+        document.getElementById('montantTotal').value = montant.toLocaleString('fr-FR') + ' FCFA';
+    }
+
+    // Remplir automatiquement le prix unitaire
+    document.getElementById('articleSelect').addEventListener('change', function() {
+        const option = this.options[this.selectedIndex];
+        const prix = option.dataset.prix;
+        if (prix) {
+            document.getElementById('prixUnitaire').value = prix;
+            calculerMontant();
+        }
+    });
+</script>
+
+<style>
+    .card {
+        border: 1px solid #dee2e6;
+        border-radius: 0.25rem;
+    }
+
+    .card-header {
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+        padding: 1rem;
+    }
+
+    .form-label {
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+
+    .btn-outline-primary:hover {
+        background-color: #0d6efd;
+        color: white;
+    }
+</style>
